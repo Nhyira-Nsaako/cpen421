@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import api from "../services/api";
 import "../App.css";
 
 function AddEditItem() {
@@ -8,35 +9,45 @@ function AddEditItem() {
   const query = new URLSearchParams(location.search);
   const editId = query.get("id");
 
-  const [items, setItems] = useState([
-    { id: 1, name: "Laptop", quantity: 5 },
-    { id: 2, name: "Mouse", quantity: 20 },
-  ]);
-
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("");
 
   useEffect(() => {
     if (editId) {
-      const item = items.find(i => i.id === parseInt(editId));
-      if (item) {
-        setName(item.name);
-        setQuantity(item.quantity);
-      }
+      fetchItem(editId);
     }
   }, [editId]);
 
-  const handleSubmit = (e) => {
+  const fetchItem = async (id) => {
+    try {
+      // We will need a specific get route, or filter client side for now.
+      // Ideally backend should support GET /products/:id
+      // For now, let's fetch all and find (or better, implement GET /:id later)
+      // Actually, let's just implement GET /:id in backend while we are at it.
+      const response = await api.get(`/products/${id}`);
+      setName(response.data.name);
+      setQuantity(response.data.quantity);
+    } catch (err) {
+      console.error("Failed to fetch item", err);
+    }
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name || !quantity) return;
 
-    if (editId) {
-      setItems(items.map(i => i.id === parseInt(editId) ? { ...i, name, quantity } : i));
-    } else {
-      setItems([...items, { id: Date.now(), name, quantity }]);
-    }
+    const data = { name, quantity };
 
-    navigate("/inventory");
+    try {
+      if (editId) {
+        await api.put(`/products/${editId}`, data);
+      } else {
+        await api.post("/products", data);
+      }
+      navigate("/inventory");
+    } catch (err) {
+      console.error("Failed to save item", err);
+    }
   };
 
   return (

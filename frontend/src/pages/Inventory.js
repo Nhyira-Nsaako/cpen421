@@ -1,15 +1,35 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import api from "../services/api";
 import { Link, useNavigate } from "react-router-dom";
 import "../App.css";
 
 function Inventory() {
   const navigate = useNavigate();
-  const [items, setItems] = useState([
-    { id: 1, name: "Laptop", quantity: 5 },
-    { id: 2, name: "Mouse", quantity: 20 },
-  ]);
+  const [items, setItems] = useState([]);
 
-  const handleDelete = (id) => setItems(items.filter(i => i.id !== id));
+  useEffect(() => {
+    fetchItems();
+  }, []);
+
+  const fetchItems = async () => {
+    try {
+      const response = await api.get("/products");
+      setItems(response.data);
+    } catch (err) {
+      console.error("Failed to fetch items", err);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure?")) return;
+    try {
+      await api.delete(`/products/${id}`);
+      fetchItems();
+    } catch (err) {
+      console.error("Failed to delete item", err);
+    }
+  };
+
   const handleEdit = (id) => navigate(`/add?id=${id}`);
 
   return (
@@ -17,12 +37,12 @@ function Inventory() {
       <h2>Inventory</h2>
       <Link to="/add"><button className="primary">Add Item</button></Link>
       <ul className="inventory-list">
-        {items.map((item, index) => (
-          <li key={item.id}>
+        {items.map((item) => (
+          <li key={item._id}>
             <span>{item.name} - Qty: {item.quantity}</span>
             <div>
-              <button className="edit-btn" onClick={() => handleEdit(item.id)}>Edit</button>
-              <button className="delete-btn" onClick={() => handleDelete(item.id)}>Delete</button>
+              <button className="edit-btn" onClick={() => handleEdit(item._id)}>Edit</button>
+              <button className="delete-btn" onClick={() => handleDelete(item._id)}>Delete</button>
             </div>
           </li>
         ))}
